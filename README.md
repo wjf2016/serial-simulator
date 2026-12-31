@@ -1,3 +1,5 @@
+[English](README_EN.md) | **简体中文**
+
 # 串口设备模拟器（Serial Device Simulator）
 
 基于 **Go + MyGo** 开发的通用 Windows 串口设备模拟工具。通过可视化的「设备预设 + 设备变量 + 工作模式 + 字段积木 + 应答规则」配置，无需物理外设即可在 Windows 上模拟各类 RS232 / USB 串口设备（如电子计价秤、仪表、传感器）完成上位机联调。
@@ -29,6 +31,10 @@
    - 内嵌已数字签名的 `Setup_com0com_v3.0.0.0_W7_x64_signed.exe`（释放至 `%AppData%\serial-simulator\drivers\com0com\`），同时支持手动选择本地安装包兜底。
    - 构建产物嵌入 `app.manifest`（`requireAdministrator`），双击启动即以管理员身份运行，可一键静默安装 / 卸载驱动，持久创建或删除虚拟串口对（默认示例 `COM10 ↔ COM11`）。
    - 自动检测设备管理器中的 `Error Code 52 / 577` 驱动签名拦截状态，并给出排查指引。
+
+4. **多语言界面（简体中文 / English）**
+   - 启动时自动检测 Windows 系统首选语言；支持**简体中文**与**英语**，其余系统语言（含繁体或未识别语言）自动回退为**英语**。
+   - 支持在界面顶部随时切换 `跟随系统 / 简体中文 / English`，实时更新窗口标题、系统托盘菜单与全部页面文案，偏好持久化保存于 `%AppData%\serial-simulator\settings.json`。
 
 ---
 
@@ -80,6 +86,7 @@ serial-simulator/
 ├── assets/                 # 应用图标与托盘图标
 ├── docs/adr/               # 架构决策记录（ADR）
 ├── internal/
+│   ├── i18n/               # 简体中文/英语双语字典与系统语言检测
 │   ├── preset/             # 内置预设定义与 %AppData% JSON 存储
 │   ├── protocol/           # 协议结构、公式求值、字段积木编码与应答匹配
 │   ├── serialio/           # 串口枚举与定时/应答收发引擎

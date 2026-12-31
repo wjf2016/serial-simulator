@@ -1,3 +1,5 @@
+**English** | [简体中文](README.md)
+
 # Serial Device Simulator
 
 A general-purpose Windows serial device simulator built with **Go + MyGo**. Configure **Device Presets + Variables + Work Modes + Segment Blocks + Response Rules** visually to simulate RS232 / USB peripherals (such as electronic pricing scales, meters, and sensors) without physical hardware.
@@ -29,6 +31,10 @@ A general-purpose Windows serial device simulator built with **Go + MyGo**. Conf
    - Embeds the signed `Setup_com0com_v3.0.0.0_W7_x64_signed.exe` installer (extracted to `%AppData%\serial-simulator\drivers\com0com\`), plus a manual installer picker fallback.
    - Built executable embeds `app.manifest` (`requireAdministrator`) to install/uninstall the driver silently and create or remove persistent virtual COM pairs (e.g., `COM10 ↔ COM11`).
    - Detects Windows Device Manager `Error Code 52 / 577` driver signature blocks and surfaces troubleshooting guidance.
+
+4. **Multilingual UI (Simplified Chinese / English)**
+   - Automatically detects the Windows preferred UI language on startup: supports **Simplified Chinese (`zh-CN`)** and **English (`en`)**, falling back to **English** whenever the system language does not match.
+   - Switch anytime from the top bar (`Lang: System / 简体中文 / English`); updates window title, tray menu, logs, and all tabs live, and persists the preference in `%AppData%\serial-simulator\settings.json`.
 
 ---
 

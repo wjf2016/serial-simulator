@@ -6,6 +6,8 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
+	"serial-simulator/internal/i18n"
+	"serial-simulator/internal/settings"
 	appui "serial-simulator/internal/ui"
 	"serial-simulator/internal/vcom"
 )
@@ -14,7 +16,10 @@ import (
 var trayIcon []byte
 
 func main() {
-	mygo.App.SetName("串口设备模拟器")
+	prefs := settings.Load()
+	i18n.SetPreference(prefs.Language)
+
+	mygo.App.SetName(i18n.T("app.title"))
 	mygo.App.SetVersion("1.0.0")
 	mygo.Theme.SetSource(mygo.ThemeLight)
 
@@ -27,7 +32,7 @@ func main() {
 			minHeight     = 700
 		)
 		win := mygo.NewWindow(mygo.WindowOptions{
-			Title:           "串口设备模拟器",
+			Title:           i18n.T("app.title"),
 			Width:           defaultWidth,
 			Height:          defaultHeight,
 			MinWidth:        minWidth,

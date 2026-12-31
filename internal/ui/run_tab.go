@@ -7,13 +7,14 @@ import (
 
 	u "github.com/egoist/mygo/ui"
 
+	"serial-simulator/internal/i18n"
 	"serial-simulator/internal/protocol"
 )
 
 func (a *App) viewRunTab(c *u.Context) {
 	p := a.currentPreset()
 	if p == nil {
-		u.Text(c, "暂无可用设备预设，请前往「设备配置」新建或恢复默认。").TextColor(u.Hex(muted))
+		u.Text(c, i18n.T("run.noPreset")).TextColor(u.Hex(muted))
 		return
 	}
 	activeMode := p.ModeByID(a.activeModeID)
@@ -39,7 +40,7 @@ func (a *App) viewRunTab(c *u.Context) {
 
 func (a *App) runConnectionCard(c *u.Context, p *protocol.Preset) {
 	running := a.engine.IsRunning()
-	sectionCard(c, "串口连接", func() {
+	sectionCard(c, i18n.T("run.connTitle"), func() {
 		u.Row(c).FillWidth().Gap(6).AlignItems(u.Center).Children(func() {
 			options := make([]string, 0, len(a.ports))
 			selectedLabel := ""
@@ -52,7 +53,7 @@ func (a *App) runConnectionCard(c *u.Context, p *protocol.Preset) {
 				}
 			}
 			if len(options) == 0 {
-				options = []string{"（未检测到串口）"}
+				options = []string{i18n.T("run.noPorts")}
 				selectedLabel = options[0]
 			}
 			if u.Select(c.Key("run-port"), &selectedLabel, options).Disabled(running || a.busy || len(a.ports) == 0).Grow(1).MinWidth(0).Changed() {
@@ -60,32 +61,32 @@ func (a *App) runConnectionCard(c *u.Context, p *protocol.Preset) {
 					a.selectedPort = name
 				}
 			}
-			if u.Button(c.Key("run-refresh-ports"), "刷新").Disabled(running || a.busy).Clicked() {
+			if u.Button(c.Key("run-refresh-ports"), i18n.T("run.refresh")).Disabled(running || a.busy).Clicked() {
 				a.refreshPorts()
 			}
-			if u.Button(c.Key("run-goto-vcom"), "虚拟串口").Disabled(a.busy).Clicked() {
+			if u.Button(c.Key("run-goto-vcom"), i18n.T("run.vcomBtn")).Disabled(a.busy).Clicked() {
 				a.tab = vcomTab
 				a.refreshVCom()
 			}
 		})
 
 		u.Row(c).FillWidth().Gap(8).AlignItems(u.Center).Children(func() {
-			serialDesc := fmt.Sprintf("通讯参数：%d / %d%s%d", p.Serial.BaudRate, p.Serial.DataBits, a.parityLabel(p.Serial.Parity), p.Serial.StopBits)
+			serialDesc := i18n.Tf("run.serialParams", p.Serial.BaudRate, p.Serial.DataBits, a.parityLabel(p.Serial.Parity), p.Serial.StopBits)
 			u.Text(c, serialDesc).FontSize(12).TextColor(u.Hex(muted)).Grow(1)
 
 			if running {
-				if u.Button(c.Key("run-stop"), "断开串口").Clicked() {
+				if u.Button(c.Key("run-stop"), i18n.T("run.disconnect")).Clicked() {
 					a.engine.Stop()
-					a.setNotice("已断开串口。", false)
+					a.setNotice(i18n.T("run.disconnected"), false)
 				}
 			} else {
-				if u.PrimaryButton(c.Key("run-start"), "打开串口并开始模拟").Background(u.Hex(accent)).
+				if u.PrimaryButton(c.Key("run-start"), i18n.T("run.start")).Background(u.Hex(accent)).
 					Disabled(a.busy || a.selectedPort == "").Clicked() {
 					a.syncEngine()
 					if err := a.engine.Start(a.selectedPort, p.Serial); err != nil {
 						a.setNotice(err.Error(), true)
 					} else {
-						a.setNotice("已打开 "+a.selectedPort+"，正在模拟「"+p.Name+"」", false)
+						a.setNotice(i18n.Tf("run.started", a.selectedPort, p.Name), false)
 					}
 				}
 			}
@@ -95,9 +96,9 @@ func (a *App) runConnectionCard(c *u.Context, p *protocol.Preset) {
 
 func (a *App) runModeCard(c *u.Context, p *protocol.Preset, activeMode *protocol.WorkMode) {
 	running := a.engine.IsRunning()
-	sectionCard(c, "设备预设与工作模式", func() {
+	sectionCard(c, i18n.T("run.modeCardTitle"), func() {
 		u.Row(c).FillWidth().Gap(8).AlignItems(u.Center).Children(func() {
-			u.Text(c, "设备预设").Width(58).FontSize(12).TextColor(u.Hex(muted))
+			u.Text(c, i18n.T("run.presetLabel")).Width(58).FontSize(12).TextColor(u.Hex(muted))
 			presetNames := make([]string, 0, len(a.presets))
 			nameToID := make(map[string]string, len(a.presets))
 			selectedName := ""
@@ -115,13 +116,13 @@ func (a *App) runModeCard(c *u.Context, p *protocol.Preset, activeMode *protocol
 			if u.Select(c.Key("run-preset"), &selectedName, presetNames).Disabled(running).Grow(1).MinWidth(0).Changed() {
 				if id, ok := nameToID[selectedName]; ok && id != a.selectedPreset {
 					a.selectRunPreset(id)
-					a.setNotice("已切换预设："+selectedName, false)
+					a.setNotice(i18n.Tf("run.presetSwitched", selectedName), false)
 				}
 			}
 		})
 
 		u.Row(c).FillWidth().Gap(8).AlignItems(u.Center).Children(func() {
-			u.Text(c, "工作模式").Width(58).FontSize(12).TextColor(u.Hex(muted))
+			u.Text(c, i18n.T("run.modeLabel")).Width(58).FontSize(12).TextColor(u.Hex(muted))
 			modeNames := make([]string, 0, len(p.Modes))
 			nameToMode := make(map[string]string, len(p.Modes))
 			selectedModeName := ""
@@ -137,7 +138,7 @@ func (a *App) runModeCard(c *u.Context, p *protocol.Preset, activeMode *protocol
 				}
 			}
 			if len(modeNames) == 0 {
-				modeNames = []string{"（无工作模式）"}
+				modeNames = []string{i18n.T("run.noModes")}
 				selectedModeName = modeNames[0]
 			}
 			if u.Select(c.Key("run-mode"), &selectedModeName, modeNames).Disabled(len(p.Modes) == 0).Grow(1).MinWidth(0).Changed() {
@@ -151,7 +152,7 @@ func (a *App) runModeCard(c *u.Context, p *protocol.Preset, activeMode *protocol
 		if activeMode != nil {
 			kindText := modeKindLabel(activeMode.Kind)
 			if activeMode.Kind == protocol.ModeInterval || activeMode.Kind == protocol.ModeStable {
-				kindText += fmt.Sprintf(" · 间隔 %d ms", activeMode.IntervalMs)
+				kindText += i18n.Tf("run.intervalSuffix", activeMode.IntervalMs)
 			}
 			u.Row(c).FillWidth().Gap(6).AlignItems(u.Center).Children(func() {
 				u.Text(c, kindText).FontSize(11).TextColor(u.Hex(accent)).Background(u.Hex("#E7F0FA")).Radius(4).Padding(2, 7)
@@ -170,9 +171,9 @@ func (a *App) runVariablesCard(c *u.Context, p *protocol.Preset) {
 	}
 	evalVals, evalWarns := protocol.EvalVariables(p.Variables, a.varInputs, drift)
 
-	sectionCard(c, "设备变量调节", func() {
+	sectionCard(c, i18n.T("run.varsTitle"), func() {
 		if len(p.Variables) == 0 {
-			u.Text(c, "当前预设未定义变量，可在「设备配置」中添加。").FontSize(12).TextColor(u.Hex(muted))
+			u.Text(c, i18n.T("run.noVars")).FontSize(12).TextColor(u.Hex(muted))
 			return
 		}
 		for _, v := range p.Variables {
@@ -185,7 +186,7 @@ func (a *App) runVariablesCard(c *u.Context, p *protocol.Preset) {
 				}
 				u.Row(c).FillWidth().Background(u.Hex("#F3F7FC")).Radius(6).Padding(7, 10).AlignItems(u.Center).Gap(8).Children(func() {
 					u.Text(c, v.Label).FontSize(12).Bold().TextColor(u.Hex(ink))
-					u.Text(c, "（计算："+v.Formula+"）").FontSize(11).TextColor(u.Hex(muted)).SingleLine().Ellipsis("…").Grow(1).MinWidth(0)
+					u.Text(c, i18n.Tf("run.computedFormula", v.Formula)).FontSize(11).TextColor(u.Hex(muted)).SingleLine().Ellipsis("…").Grow(1).MinWidth(0)
 					u.Text(c, disp).FontSize(14).Bold().TextColor(u.Hex(accent))
 				})
 				continue
@@ -211,7 +212,7 @@ func (a *App) runVariablesCard(c *u.Context, p *protocol.Preset) {
 						a.onVariableChanged(v)
 					}
 					if v.Zeroable {
-						if u.Button(c.Key("zero-"+p.ID+"-"+v.Key), "置零").Clicked() {
+						if u.Button(c.Key("zero-"+p.ID+"-"+v.Key), i18n.T("run.zeroBtn")).Clicked() {
 							a.varInputs[v.Key] = 0
 							a.onVariableChanged(v)
 						}
@@ -219,7 +220,7 @@ func (a *App) runVariablesCard(c *u.Context, p *protocol.Preset) {
 				})
 				if len(v.QuickValues) > 0 {
 					u.Row(c).FillWidth().Gap(4).AlignItems(u.Center).Children(func() {
-						u.Text(c, "快捷：").FontSize(11).TextColor(u.Hex(muted)).Width(38)
+						u.Text(c, i18n.T("run.quickPrefix")).FontSize(11).TextColor(u.Hex(muted)).Width(44)
 						for idx, qv := range v.QuickValues {
 							qText := strconv.FormatFloat(qv, 'f', v.Decimals, 64)
 							if u.Button(c.Key(fmt.Sprintf("qv-%s-%s-%d", p.ID, v.Key, idx)), qText).Padding(2, 8).FontSize(11).Clicked() {
@@ -248,48 +249,48 @@ func (a *App) onVariableChanged(v protocol.Variable) {
 }
 
 func (a *App) runTestToolsCard(c *u.Context, activeMode *protocol.WorkMode) {
-	sectionCard(c, "测试辅助与手动发送", func() {
+	sectionCard(c, i18n.T("run.testTitle"), func() {
 		u.Row(c).FillWidth().AlignItems(u.Center).Gap(8).Children(func() {
-			if u.Checkbox(c.Key("run-stable"), &a.stable, "当前处于稳定状态").Changed() {
+			if u.Checkbox(c.Key("run-stable"), &a.stable, i18n.T("run.stableCheck")).Changed() {
 				a.engine.SetStable(a.stable)
 				a.syncEngine()
 			}
-			stateText, stateColor, stateBg := "稳定", okGreen, okBg
+			stateText, stateColor, stateBg := i18n.T("run.stableOn"), okGreen, okBg
 			if !a.stable {
-				stateText, stateColor, stateBg = "波动中", warnAmber, warnBg
+				stateText, stateColor, stateBg = i18n.T("run.stableOff"), warnAmber, warnBg
 			}
 			u.Text(c, stateText).FontSize(11).Bold().TextColor(u.Hex(stateColor)).Background(u.Hex(stateBg)).Radius(4).Padding(2, 7)
 		})
 
 		u.Row(c).FillWidth().AlignItems(u.Center).Gap(6).Children(func() {
-			if u.Checkbox(c.Key("run-auto-stab"), &a.autoStab, "改动后延迟稳定 (ms)").Changed() {
+			if u.Checkbox(c.Key("run-auto-stab"), &a.autoStab, i18n.T("run.autoStab")).Changed() {
 				a.syncEngine()
 			}
-			if u.NumberInput(c.Key("run-auto-stab-ms"), &a.autoStabMs, 100, 10000, 100).Disabled(!a.autoStab).Width(92).Changed() {
+			if u.NumberInput(c.Key("run-auto-stab-ms"), &a.autoStabMs, 100, 10000, 100).Disabled(!a.autoStab).Changed() {
 				a.syncEngine()
 			}
 		})
 
 		u.Row(c).FillWidth().AlignItems(u.Center).Gap(6).Children(func() {
-			if u.Checkbox(c.Key("run-drift"), &a.driftOn, "模拟零漂偏移").Changed() {
+			if u.Checkbox(c.Key("run-drift"), &a.driftOn, i18n.T("run.driftCheck")).Changed() {
 				a.syncEngine()
 			}
-			if u.NumberInput(c.Key("run-drift-val"), &a.driftValue, -5, 5, 0.005).Disabled(!a.driftOn).Width(92).Changed() {
+			if u.NumberInput(c.Key("run-drift-val"), &a.driftValue, -5, 5, 0.005).Disabled(!a.driftOn).Changed() {
 				a.syncEngine()
 			}
 		})
 
 		u.Row(c).FillWidth().AlignItems(u.Center).Gap(8).Children(func() {
 			canSend := a.engine.IsRunning() && activeMode != nil && len(activeMode.Segments) > 0
-			if u.Button(c.Key("run-send-once"), "手动发送一帧").Disabled(!canSend).Clicked() {
+			if u.Button(c.Key("run-send-once"), i18n.T("run.sendOnce")).Disabled(!canSend).Clicked() {
 				a.syncEngine()
 				if err := a.engine.SendOnce(); err != nil {
 					a.setNotice(err.Error(), true)
 				} else {
-					a.setNotice("已手动发送一帧。", false)
+					a.setNotice(i18n.T("run.sendOnceDone"), false)
 				}
 			}
-			u.Text(c, "可在停发或应答模式下手动单发一帧用于联调").FontSize(11).TextColor(u.Hex(muted)).SingleLine().Ellipsis("…").Grow(1).MinWidth(0)
+			u.Text(c, i18n.T("run.sendOnceHint")).FontSize(11).TextColor(u.Hex(muted)).SingleLine().Ellipsis("…").Grow(1).MinWidth(0)
 		})
 	})
 }
@@ -297,9 +298,9 @@ func (a *App) runTestToolsCard(c *u.Context, activeMode *protocol.WorkMode) {
 func (a *App) runPreviewCard(c *u.Context, p *protocol.Preset, activeMode *protocol.WorkMode) {
 	u.Column(c).FillWidth().Background(u.Hex("#F7FAFE")).Border(1, u.Hex(border)).Radius(8).Padding(11, 13).Gap(6).Children(func() {
 		u.Row(c).FillWidth().AlignItems(u.Center).Gap(8).Children(func() {
-			u.Text(c, "当前输出帧实时预览").FontSize(13).Bold().TextColor(u.Hex(ink)).Grow(1)
+			u.Text(c, i18n.T("run.previewTitle")).FontSize(13).Bold().TextColor(u.Hex(ink)).Grow(1)
 			if activeMode == nil || len(activeMode.Segments) == 0 {
-				u.Text(c, "0 字节（不发送）").FontSize(11).TextColor(u.Hex(muted))
+				u.Text(c, i18n.T("run.previewZero")).FontSize(11).TextColor(u.Hex(muted))
 				return
 			}
 			drift := 0.0
@@ -308,11 +309,11 @@ func (a *App) runPreviewCard(c *u.Context, p *protocol.Preset, activeMode *proto
 			}
 			vals, _ := protocol.EvalVariables(p.Variables, a.varInputs, drift)
 			frame, _ := protocol.BuildFrameWithState(activeMode.Segments, vals, a.stable)
-			u.Text(c, fmt.Sprintf("%d 字节", len(frame))).FontSize(11).Bold().TextColor(u.Hex(accent)).Background(u.Hex("#E7F0FA")).Radius(4).Padding(2, 7)
+			u.Text(c, i18n.Tf("run.previewBytes", len(frame))).FontSize(11).Bold().TextColor(u.Hex(accent)).Background(u.Hex("#E7F0FA")).Radius(4).Padding(2, 7)
 		})
 
 		if activeMode == nil || len(activeMode.Segments) == 0 {
-			u.Text(c, "当前工作模式未配置输出积木（不主动发送数据）。").FontSize(12).TextColor(u.Hex(muted))
+			u.Text(c, i18n.T("run.previewEmpty")).FontSize(12).TextColor(u.Hex(muted))
 			return
 		}
 		drift := 0.0
@@ -342,22 +343,22 @@ func (a *App) runLogCard(c *u.Context) {
 	entries := a.engine.Logs()
 	u.Column(c).FillWidth().Grow(1).MinHeight(0).Background(u.Hex(paper)).Border(1, u.Hex(border)).Radius(8).Padding(11, 13).Gap(7).Children(func() {
 		u.Row(c).FillWidth().AlignItems(u.Center).Gap(8).Children(func() {
-			u.Text(c, "实时收发日志").FontSize(13).Bold().TextColor(u.Hex(ink))
-			u.Segmented(c.Key("log-dir"), &a.logFilterDir, "全部", "TX", "RX")
-			u.Checkbox(c.Key("log-hex"), &a.logHex, "Hex 显示")
+			u.Text(c, i18n.T("log.title")).FontSize(13).Bold().TextColor(u.Hex(ink))
+			u.Segmented(c.Key("log-dir"), &a.logFilterDir, i18n.T("log.filterAll"), "TX", "RX")
+			u.Checkbox(c.Key("log-hex"), &a.logHex, i18n.T("log.hexDisplay"))
 			u.Spacer(c)
-			if u.Button(c.Key("log-export"), "导出").Disabled(len(entries) == 0).Clicked() {
+			if u.Button(c.Key("log-export"), i18n.T("log.export")).Disabled(len(entries) == 0).Clicked() {
 				a.exportLogs()
 			}
-			if u.Button(c.Key("log-clear"), "清空").Disabled(len(entries) == 0).Clicked() {
+			if u.Button(c.Key("log-clear"), i18n.T("log.clear")).Disabled(len(entries) == 0).Clicked() {
 				a.engine.ClearLogs()
-				a.setNotice("已清空收发日志。", false)
+				a.setNotice(i18n.T("log.cleared"), false)
 			}
 		})
 
 		logText := a.formatLogsText(entries)
-		u.TextArea(c.Key("run-log-area"), &logText).Label("实时收发日志").FillWidth().Grow(1).MinHeight(120).ReadOnly(true).FontSize(12)
-		u.Text(c, fmt.Sprintf("共显示最新 %d 条（上限 300 条）；控制符显示为 <STX>/<LF>/<CR>。", len(entries))).FontSize(11).TextColor(u.Hex(muted))
+		u.TextArea(c.Key("run-log-area"), &logText).Label(i18n.T("log.title")).FillWidth().Grow(1).MinHeight(120).ReadOnly(true).FontSize(12)
+		u.Text(c, i18n.Tf("log.countHint", len(entries))).FontSize(11).TextColor(u.Hex(muted))
 	})
 }
 
@@ -371,13 +372,13 @@ func sectionCard(c *u.Context, title string, body func()) {
 func modeKindLabel(kind string) string {
 	switch kind {
 	case protocol.ModeOff:
-		return "不发送"
+		return i18n.T("mode.off")
 	case protocol.ModeInterval:
-		return "定时连续发送"
+		return i18n.T("mode.interval")
 	case protocol.ModeStable:
-		return "稳定后发送"
+		return i18n.T("mode.stable")
 	case protocol.ModePoll:
-		return "指令应答模式"
+		return i18n.T("mode.poll")
 	default:
 		return kind
 	}

@@ -26,6 +26,8 @@ import (
 
 	"golang.org/x/sys/windows"
 	"golang.org/x/text/encoding/simplifiedchinese"
+
+	"serial-simulator/internal/i18n"
 )
 
 //go:embed embedded/Setup_com0com_v3.0.0.0_W7_x64_signed.exe
@@ -84,7 +86,7 @@ func RelaunchAdmin(hwnd uintptr) error {
 
 func requireAdmin() error {
 	if !IsAdmin() {
-		return errors.New("此操作需要管理员权限，请先点击右上角「以管理员身份重启」")
+		return errors.New(i18n.T("vcom.errRequireAdmin"))
 	}
 	return nil
 }
@@ -183,7 +185,7 @@ func Install(customInstallerPath string) error {
 		var err error
 		installer, err = ExtractInstaller()
 		if err != nil {
-			return fmt.Errorf("释放内置安装包失败：%w", err)
+			return fmt.Errorf(i18n.T("vcom.errExtractFail"), err)
 		}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
@@ -198,10 +200,10 @@ func Install(customInstallerPath string) error {
 	)
 	out, err := cmd.CombinedOutput()
 	if ctx.Err() != nil {
-		return errors.New("安装 com0com 超时（请留意是否有安全软件弹窗拦截）")
+		return errors.New(i18n.T("vcom.errInstallTimeout"))
 	}
 	if err != nil {
-		return fmt.Errorf("安装 com0com 失败：%w\n%s", err, decodeOutput(out))
+		return fmt.Errorf(i18n.T("vcom.errInstallFail"), err, decodeOutput(out))
 	}
 	return nil
 }
@@ -213,16 +215,16 @@ func Uninstall() error {
 	}
 	setupc := FindSetupC()
 	if setupc == "" {
-		return errors.New("未检测到已安装的 com0com")
+		return errors.New(i18n.T("vcom.errNotInstalled"))
 	}
 	uninst := filepath.Join(filepath.Dir(setupc), "uninstall.exe")
 	if _, err := os.Stat(uninst); err != nil {
-		return fmt.Errorf("未找到卸载程序：%s", uninst)
+		return fmt.Errorf("%s", i18n.Tf("vcom.errUninstNotFound", uninst))
 	}
 	cmd := exec.Command(uninst, "/S")
 	cmd.Dir = filepath.Dir(uninst)
 	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("卸载 com0com 失败：%w", err)
+		return fmt.Errorf(i18n.T("vcom.errUninstallFail"), err)
 	}
 	return nil
 }
@@ -233,7 +235,7 @@ func ListPairs(setupc string) ([]Pair, error) {
 		setupc = FindSetupC()
 	}
 	if setupc == "" {
-		return nil, errors.New("未安装 com0com")
+		return nil, errors.New(i18n.T("vcom.errNoCom0com"))
 	}
 	out, err := runHidden(filepath.Dir(setupc), setupc, "list")
 	if err != nil {
@@ -350,11 +352,11 @@ func CreatePair(portA, portB string) error {
 	portA = strings.ToUpper(strings.TrimSpace(portA))
 	portB = strings.ToUpper(strings.TrimSpace(portB))
 	if portA == "" || portB == "" || portA == portB {
-		return errors.New("请输入两个不同的 COM 端口号（如 COM10 与 COM11）")
+		return errors.New(i18n.T("vcom.errDistinctPorts"))
 	}
 	setupc := FindSetupC()
 	if setupc == "" {
-		return errors.New("请先安装 com0com 虚拟串口驱动")
+		return errors.New(i18n.T("vcom.errInstallFirst"))
 	}
 	before, _ := ListPairs(setupc)
 	existing := map[int]bool{}
@@ -365,7 +367,7 @@ func CreatePair(portA, portB string) error {
 	dir := filepath.Dir(setupc)
 	out, err := runHidden(dir, setupc, "install", "PortName=COM#,RealPortName="+portA, "PortName=COM#,RealPortName="+portB)
 	if err != nil {
-		return fmt.Errorf("创建虚拟串口对失败：%w\n%s", err, decodeOutput(out))
+		return fmt.Errorf(i18n.T("vcom.errCreatePairFail"), err, decodeOutput(out))
 	}
 
 	after, lerr := ListPairs(setupc)
@@ -393,16 +395,16 @@ func ConvertPairToStandard(pair Pair) error {
 	}
 	setupc := FindSetupC()
 	if setupc == "" {
-		return errors.New("未安装 com0com")
+		return errors.New(i18n.T("vcom.errNoCom0com"))
 	}
 	dir := filepath.Dir(setupc)
 	cnca := fmt.Sprintf("CNCA%d", pair.Index)
 	cncb := fmt.Sprintf("CNCB%d", pair.Index)
 	if out, err := runHidden(dir, setupc, "change", cnca, "PortName=COM#,RealPortName="+pair.PortA); err != nil {
-		return fmt.Errorf("转换 %s 失败：%w\n%s", cnca, err, decodeOutput(out))
+		return fmt.Errorf(i18n.T("vcom.errConvertPortFail"), cnca, err, decodeOutput(out))
 	}
 	if out, err := runHidden(dir, setupc, "change", cncb, "PortName=COM#,RealPortName="+pair.PortB); err != nil {
-		return fmt.Errorf("转换 %s 失败：%w\n%s", cncb, err, decodeOutput(out))
+		return fmt.Errorf(i18n.T("vcom.errConvertPortFail"), cncb, err, decodeOutput(out))
 	}
 	return nil
 }
@@ -414,11 +416,11 @@ func RemovePair(index int) error {
 	}
 	setupc := FindSetupC()
 	if setupc == "" {
-		return errors.New("未安装 com0com")
+		return errors.New(i18n.T("vcom.errNoCom0com"))
 	}
 	out, err := runHidden(filepath.Dir(setupc), setupc, "remove", strconv.Itoa(index))
 	if err != nil {
-		return fmt.Errorf("删除虚拟串口对 #%d 失败：%w\n%s", index, err, decodeOutput(out))
+		return fmt.Errorf(i18n.T("vcom.errRemovePairFail"), index, err, decodeOutput(out))
 	}
 	return nil
 }
@@ -463,7 +465,7 @@ func runHidden(dir, name string, args ...string) ([]byte, error) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: windows.CREATE_NO_WINDOW}
 	out, err := cmd.CombinedOutput()
 	if ctx.Err() != nil {
-		return out, errors.New("等待驱动响应超时")
+		return out, errors.New(i18n.T("vcom.errDriverTimeout"))
 	}
 	if err != nil {
 		detail := strings.TrimSpace(decodeOutput(out))

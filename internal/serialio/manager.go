@@ -11,6 +11,7 @@ import (
 	"go.bug.st/serial"
 	"go.bug.st/serial/enumerator"
 
+	"serial-simulator/internal/i18n"
 	"serial-simulator/internal/protocol"
 )
 
@@ -45,7 +46,7 @@ func ListPorts() ([]PortInfo, error) {
 			if d.IsUSB && desc != "" {
 				label = fmt.Sprintf("%s — %s", d.Name, desc)
 			} else if d.IsUSB && d.VID != "" {
-				label = fmt.Sprintf("%s — USB 串口 (%s:%s)", d.Name, d.VID, d.PID)
+				label = i18n.Tf("serial.usbLabel", d.Name, d.VID, d.PID)
 			}
 			out = append(out, PortInfo{Name: d.Name, Label: label})
 		}
@@ -242,13 +243,13 @@ func (e *Engine) Start(portName string, cfg protocol.SerialConfig) error {
 	e.mu.Lock()
 	if e.running {
 		e.mu.Unlock()
-		return fmt.Errorf("串口 %s 已在运行中", e.portName)
+		return fmt.Errorf("%s", i18n.Tf("serial.alreadyRunning", e.portName))
 	}
 	mode := toSerialMode(cfg)
 	port, err := serial.Open(portName, mode)
 	if err != nil {
 		e.mu.Unlock()
-		return fmt.Errorf("打开串口 %s 失败：%w", portName, err)
+		return fmt.Errorf(i18n.T("serial.openFailed"), portName, err)
 	}
 	_ = port.SetReadTimeout(100 * time.Millisecond)
 
@@ -257,7 +258,7 @@ func (e *Engine) Start(portName string, cfg protocol.SerialConfig) error {
 	e.running = true
 	e.stopCh = make(chan struct{})
 	stopCh := e.stopCh
-	e.addLogLocked("SYS", nil, fmt.Sprintf("已打开 %s (%d, %d, %s, %d)", portName, cfg.BaudRate, cfg.DataBits, strings.ToUpper(cfg.Parity), cfg.StopBits))
+	e.addLogLocked("SYS", nil, i18n.Tf("serial.logOpened", portName, cfg.BaudRate, cfg.DataBits, strings.ToUpper(cfg.Parity), cfg.StopBits))
 	e.mu.Unlock()
 
 	go e.txLoop(stopCh)
@@ -287,7 +288,7 @@ func (e *Engine) Stop() {
 	if port != nil {
 		_ = port.Close()
 	}
-	e.addLogLocked("SYS", nil, fmt.Sprintf("已关闭 %s", name))
+	e.addLogLocked("SYS", nil, i18n.Tf("serial.logClosed", name))
 	e.mu.Unlock()
 	e.notify()
 }
@@ -297,16 +298,16 @@ func (e *Engine) SendOnce() error {
 	e.mu.Lock()
 	if !e.running || e.port == nil {
 		e.mu.Unlock()
-		return fmt.Errorf("串口尚未打开")
+		return fmt.Errorf("%s", i18n.T("serial.notOpen"))
 	}
 	frame, warns, modeName := e.buildCurrentFrameLocked()
 	port := e.port
 	e.mu.Unlock()
 
 	if len(frame) == 0 {
-		return fmt.Errorf("当前模式「%s」输出为空（请检查积木配置）", modeName)
+		return fmt.Errorf("%s", i18n.Tf("serial.emptyModeOutput", modeName))
 	}
-	if err := e.writeFrame(port, frame, "手动发送"); err != nil {
+	if err := e.writeFrame(port, frame, i18n.T("serial.manualSend")); err != nil {
 		return err
 	}
 	for _, w := range warns {
@@ -320,12 +321,12 @@ func (e *Engine) SendRaw(data []byte, note string) error {
 	e.mu.Lock()
 	if !e.running || e.port == nil {
 		e.mu.Unlock()
-		return fmt.Errorf("串口尚未打开")
+		return fmt.Errorf("%s", i18n.T("serial.notOpen"))
 	}
 	port := e.port
 	e.mu.Unlock()
 	if len(data) == 0 {
-		return fmt.Errorf("发送内容为空")
+		return fmt.Errorf("%s", i18n.T("serial.emptyPayload"))
 	}
 	return e.writeFrame(port, data, note)
 }
@@ -389,7 +390,7 @@ func (e *Engine) rxLoop(stopCh <-chan struct{}, port serial.Port) {
 			case <-stopCh:
 				return
 			default:
-				e.logErr("读取串口出错：" + err.Error())
+				e.logErr(i18n.Tf("serial.readErr", err.Error()))
 				e.Stop()
 				return
 			}
@@ -423,7 +424,7 @@ func (e *Engine) rxLoop(stopCh <-chan struct{}, port serial.Port) {
 				if target := e.preset.ModeByID(match.Rule.SwitchModeID); target != nil && target.ID != e.activeModeID {
 					e.activeModeID = target.ID
 					mode = target
-					e.addLogLocked("SYS", nil, fmt.Sprintf("指令「%s」已切换工作模式为「%s」", match.Rule.Name, target.Name))
+					e.addLogLocked("SYS", nil, i18n.Tf("serial.logModeSwitched", match.Rule.Name, target.Name))
 				}
 			}
 			drift := 0.0
@@ -447,9 +448,9 @@ func (e *Engine) rxLoop(stopCh <-chan struct{}, port serial.Port) {
 		e.notify()
 
 		if len(reply) > 0 {
-			note := "应答"
+			note := i18n.T("serial.reply")
 			if ruleName != "" {
-				note = "应答: " + ruleName
+				note = i18n.Tf("serial.replyNamed", ruleName)
 			}
 			_ = e.writeFrame(port, reply, note)
 		}
@@ -476,7 +477,7 @@ func (e *Engine) buildCurrentFrameLocked() ([]byte, []string, string) {
 func (e *Engine) writeFrame(port serial.Port, data []byte, note string) error {
 	n, err := port.Write(data)
 	if err != nil {
-		e.logErr("发送失败：" + err.Error())
+		e.logErr(i18n.Tf("serial.sendErr", err.Error()))
 		return err
 	}
 	e.mu.Lock()

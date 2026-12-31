@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo"
 	u "github.com/egoist/mygo/ui"
 
+	"serial-simulator/internal/i18n"
 	"serial-simulator/internal/preset"
 	"serial-simulator/internal/protocol"
 	"serial-simulator/internal/serialio"
@@ -125,29 +126,52 @@ func (a *App) Start(w *mygo.Window) {
 	a.refreshVCom()
 }
 
-func (a *App) setupTray() {
-	menu := mygo.NewMenu([]*mygo.MenuItem{
+func (a *App) buildTrayMenu() *mygo.Menu {
+	return mygo.NewMenu([]*mygo.MenuItem{
 		{
-			Label: "显示主窗口",
+			Label: i18n.T("app.trayShow"),
 			Click: func(_ *mygo.MenuItem, _ *mygo.Window) { a.showMainWindow() },
 		},
 		{Type: mygo.MenuItemSeparator},
 		{
-			Label: "退出程序",
+			Label: i18n.T("app.trayQuit"),
 			Click: func(_ *mygo.MenuItem, _ *mygo.Window) { a.forceQuit() },
 		},
 	})
+}
+
+func (a *App) setupTray() {
 	t, err := mygo.NewTray(mygo.TrayOptions{
 		ID:      "serial-simulator",
 		Icon:    a.trayIcon,
-		ToolTip: "串口设备模拟器",
-		Menu:    menu,
+		ToolTip: i18n.T("app.title"),
+		Menu:    a.buildTrayMenu(),
 	})
 	if err != nil {
 		return
 	}
 	t.OnClick(func() { a.showMainWindow() })
 	a.tray = t
+}
+
+func (a *App) switchLanguage(pref string) {
+	a.settings.Language = i18n.NormalizePreference(pref)
+	i18n.SetPreference(a.settings.Language)
+	if err := settings.Save(a.settings); err != nil {
+		a.setNotice(i18n.Tf("notice.savePrefFail", err.Error()), true)
+	} else {
+		a.setNotice(i18n.T("notice.langSwitched"), false)
+	}
+	if a.window != nil {
+		a.window.SetTitle(i18n.T("app.title"))
+	}
+	if a.tray != nil {
+		a.tray.SetToolTip(i18n.T("app.title"))
+		a.tray.SetMenu(a.buildTrayMenu())
+	}
+	if !a.engine.IsRunning() && !a.busy {
+		a.refreshPorts()
+	}
 }
 
 func (a *App) showMainWindow() {
@@ -195,14 +219,14 @@ func (a *App) handleWindowClose(e *mygo.CloseEvent) {
 	e.PreventDefault()
 	r, err := mygo.Dialog.Message(mygo.MessageOptions{
 		Parent:        a.window,
-		Title:         "关闭串口设备模拟器",
+		Title:         i18n.T("close.title"),
 		Type:          mygo.MessageQuestion,
-		Message:       "关闭窗口时是否最小化到系统通知栏？",
-		Detail:        "最小化后模拟器会在后台继续收发串口数据，点击通知栏图标可恢复窗口。之后也可在界面上方「关闭时最小化到托盘」随时修改。",
-		Buttons:       []string{"最小化到托盘", "直接退出", "取消"},
+		Message:       i18n.T("close.message"),
+		Detail:        i18n.T("close.detail"),
+		Buttons:       []string{i18n.T("close.btnMinimize"), i18n.T("close.btnQuit"), i18n.T("close.btnCancel")},
 		DefaultButton: 0,
 		CancelButton:  2,
-		CheckboxLabel: "不再询问，记住我的选择",
+		CheckboxLabel: i18n.T("close.rememberCheck"),
 	})
 	if err != nil || r.Button == 2 {
 		return
@@ -253,7 +277,7 @@ func (a *App) loadPresetsInitial() {
 	if err != nil || len(list) == 0 {
 		list = preset.BuiltinPresets()
 		if err != nil {
-			a.setNotice("读取预设目录失败，已回退内置预设："+err.Error(), true)
+			a.setNotice(i18n.Tf("notice.fallbackBuilt", err.Error()), true)
 		}
 	}
 	a.presets = list
@@ -365,19 +389,19 @@ func (a *App) View(c *u.Context) {
 func (a *App) header(c *u.Context) {
 	u.Row(c).FillWidth().Background(u.Hex(headerBg)).Radius(9).Padding(13, 18).Gap(14).AlignItems(u.Center).Children(func() {
 		u.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
-			u.Text(c, "串口设备模拟器").FontSize(21).Bold().TextColor(u.Hex(paper))
-			u.Text(c, "通用串口外设协议模拟 · 可视化字段积木 · 内置多种设备预设与 com0com 虚拟串口管理").FontSize(12).TextColor(u.Hex(headerSub))
+			u.Text(c, i18n.T("app.title")).FontSize(21).Bold().TextColor(u.Hex(paper))
+			u.Text(c, i18n.T("app.subtitle")).FontSize(12).TextColor(u.Hex(headerSub))
 		})
 		if a.engine.IsRunning() {
-			u.Text(c, "● 运行中 "+a.engine.CurrentPort()).FontSize(12).Bold().TextColor(u.Hex("#E7F6EC")).
+			u.Text(c, i18n.Tf("app.running", a.engine.CurrentPort())).FontSize(12).Bold().TextColor(u.Hex("#E7F6EC")).
 				Background(u.Hex("#1E7E45")).Radius(6).Padding(6, 11)
 		}
 		if a.admin {
-			u.Text(c, "管理员模式").FontSize(12).TextColor(u.Hex(paper)).Background(u.Hex("#285179")).Radius(6).Padding(6, 11)
+			u.Text(c, i18n.T("app.adminMode")).FontSize(12).TextColor(u.Hex(paper)).Background(u.Hex("#285179")).Radius(6).Padding(6, 11)
 		} else {
-			if u.Button(c.Key("relaunch-admin"), "以管理员身份重启").Disabled(a.busy).Clicked() {
+			if u.Button(c.Key("relaunch-admin"), i18n.T("app.relaunchAdmin")).Disabled(a.busy).Clicked() {
 				if err := vcom.RelaunchAdmin(a.window.NativeHandle()); err != nil {
-					a.setNotice("未能以管理员身份重启："+err.Error(), true)
+					a.setNotice(i18n.Tf("app.relaunchFailed", err.Error()), true)
 				} else {
 					a.engine.Stop()
 					mygo.App.Quit()
@@ -389,7 +413,7 @@ func (a *App) header(c *u.Context) {
 
 func (a *App) tabBar(c *u.Context) {
 	u.Row(c).FillWidth().AlignItems(u.Center).Gap(12).Children(func() {
-		if u.Segmented(c.Key("main-tabs"), &a.tab, "模拟运行", "设备配置", "虚拟串口").Disabled(a.busy).Changed() {
+		if u.Segmented(c.Key("main-tabs"), &a.tab, i18n.T("tab.run"), i18n.T("tab.config"), i18n.T("tab.vcom")).Disabled(a.busy).Changed() {
 			if a.tab == vcomTab {
 				a.refreshVCom()
 			}
@@ -401,29 +425,49 @@ func (a *App) tabBar(c *u.Context) {
 		if a.store != nil {
 			presetDir = a.store.Dir
 		}
-		hint := "可在「设备配置」中管理预设与字段积木"
+		hint := i18n.T("tab.hintDefault")
 		if p := a.currentPreset(); p != nil {
-			hint = fmt.Sprintf("当前预设：%s（%d / %d%s%d）", p.Name, p.Serial.BaudRate, p.Serial.DataBits, a.parityLabel(p.Serial.Parity), p.Serial.StopBits)
+			hint = i18n.Tf("tab.hintPreset", p.Name, p.Serial.BaudRate, p.Serial.DataBits, a.parityLabel(p.Serial.Parity), p.Serial.StopBits)
 		}
 		if a.tab == configTab && presetDir != "" {
-			hint = "预设目录：" + presetDir
+			hint = i18n.Tf("tab.hintPresetDir", presetDir)
 		} else if a.tab == vcomTab {
-			hint = fmt.Sprintf("内置 com0com v3.0.0.0 signed（%d KB）", vcom.EmbeddedSize()/1024)
+			hint = i18n.Tf("tab.hintVCom", vcom.EmbeddedSize()/1024)
 		}
 		u.Text(c, hint).FontSize(12).TextColor(u.Hex(muted)).SingleLine().Ellipsis("…").Grow(1).MinWidth(0)
+		langAuto := i18n.T("tab.langAuto")
+		langZh := i18n.T("tab.langZh")
+		langEn := i18n.T("tab.langEn")
+		curLangLabel := langAuto
+		switch i18n.NormalizePreference(a.settings.Language) {
+		case i18n.LangZhCN:
+			curLangLabel = langZh
+		case i18n.LangEn:
+			curLangLabel = langEn
+		}
+		if u.Select(c.Key("opt-lang"), &curLangLabel, []string{langAuto, langZh, langEn}).Width(138).Changed() {
+			switch curLangLabel {
+			case langZh:
+				a.switchLanguage(i18n.LangZhCN)
+			case langEn:
+				a.switchLanguage(i18n.LangEn)
+			default:
+				a.switchLanguage(i18n.LangAuto)
+			}
+		}
 		minToTray := a.settings.CloseAction == settings.CloseMinimize
-		if u.Checkbox(c.Key("opt-close-tray"), &minToTray, "关闭时最小化到托盘").Changed() {
+		if u.Checkbox(c.Key("opt-close-tray"), &minToTray, i18n.T("tab.minToTray")).Changed() {
 			if minToTray {
 				a.settings.CloseAction = settings.CloseMinimize
 			} else {
 				a.settings.CloseAction = settings.CloseQuit
 			}
 			if err := settings.Save(a.settings); err != nil {
-				a.setNotice("保存关闭偏好失败："+err.Error(), true)
+				a.setNotice(i18n.Tf("notice.savePrefFail", err.Error()), true)
 			} else if minToTray {
-				a.setNotice("已设置为关闭窗口时最小化到系统通知栏。", false)
+				a.setNotice(i18n.T("notice.savedMinTray"), false)
 			} else {
-				a.setNotice("已设置为关闭窗口时直接退出程序。", false)
+				a.setNotice(i18n.T("notice.savedQuit"), false)
 			}
 		}
 	})
@@ -434,7 +478,7 @@ func (a *App) footer(c *u.Context) {
 		status := a.notice
 		color := muted
 		if status == "" {
-			status = "就绪 · 本地运行 · 不上传任何数据"
+			status = i18n.T("footer.ready")
 		} else if a.noticeError {
 			color = errRed
 		}
@@ -448,9 +492,9 @@ func (a *App) refreshPorts() {
 	if a.busy {
 		return
 	}
-	perform(a, "正在扫描系统串口…", serialio.ListPorts, func(list []serialio.PortInfo, err error) {
+	perform(a, i18n.T("footer.scanningPorts"), serialio.ListPorts, func(list []serialio.PortInfo, err error) {
 		if err != nil {
-			a.setNotice("枚举串口失败："+err.Error(), true)
+			a.setNotice(i18n.Tf("footer.listPortsFail", err.Error()), true)
 			return
 		}
 		a.ports = list
@@ -483,7 +527,7 @@ func (a *App) refreshVCom() {
 	if a.busy {
 		return
 	}
-	perform(a, "正在检测虚拟串口驱动状态…", func() (vcom.Status, error) {
+	perform(a, i18n.T("footer.checkingVCom"), func() (vcom.Status, error) {
 		return vcom.QueryStatus(), nil
 	}, func(st vcom.Status, _ error) {
 		a.vcomStatus = st
@@ -501,7 +545,7 @@ func (a *App) refreshVCom() {
 
 func (a *App) formatLogsText(entries []serialio.LogEntry) string {
 	if len(entries) == 0 {
-		return "暂无通信记录。连接串口后，收发帧将在此实时显示。"
+		return i18n.T("log.empty")
 	}
 	var b strings.Builder
 	// 最新日志显示在最底部，方便追踪
@@ -531,7 +575,7 @@ func (a *App) formatLogsText(entries []serialio.LogEntry) string {
 		b.WriteByte('\n')
 	}
 	if b.Len() == 0 {
-		return "当前筛选条件下暂无日志。"
+		return i18n.T("log.emptyFiltered")
 	}
 	return b.String()
 }
@@ -539,17 +583,17 @@ func (a *App) formatLogsText(entries []serialio.LogEntry) string {
 func (a *App) exportLogs() {
 	logs := a.engine.Logs()
 	if len(logs) == 0 {
-		a.setNotice("当前没有可导出的通信日志。", false)
+		a.setNotice(i18n.T("log.noLogsToExport"), false)
 		return
 	}
 	path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{
 		Parent:      a.window,
-		Title:       "导出通信日志",
+		Title:       i18n.T("log.exportTitle"),
 		DefaultPath: "serial-log-" + time.Now().Format("20060102-150405") + ".txt",
-		Filters:     []mygo.FileFilter{{Name: "文本文件", Extensions: []string{"txt", "log"}}},
+		Filters:     []mygo.FileFilter{{Name: i18n.T("log.exportFilter"), Extensions: []string{"txt", "log"}}},
 	})
 	if err != nil {
-		a.setNotice("导出取消或失败："+err.Error(), true)
+		a.setNotice(i18n.Tf("log.exportFail", err.Error()), true)
 		return
 	}
 	if path == "" {
@@ -557,10 +601,10 @@ func (a *App) exportLogs() {
 	}
 	content := a.formatLogsText(logs)
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-		a.setNotice("写入日志失败："+err.Error(), true)
+		a.setNotice(i18n.Tf("log.writeFail", err.Error()), true)
 		return
 	}
-	a.setNotice("已导出日志到："+path, false)
+	a.setNotice(i18n.Tf("log.exportDone", path), false)
 }
 
 func (a *App) parityLabel(p string) string {

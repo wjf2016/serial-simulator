@@ -1,10 +1,12 @@
-// Package settings 管理应用偏好设置（如关闭窗口行为）的持久化。
+// Package settings 管理应用偏好设置（如关闭窗口行为、界面语言）的持久化。
 package settings
 
 import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+
+	"serial-simulator/internal/i18n"
 )
 
 // 关闭窗口行为常量。
@@ -16,7 +18,8 @@ const (
 
 // Settings 存储应用级偏好设置。
 type Settings struct {
-	CloseAction string `json:"closeAction"` // "" | "minimize" | "quit"
+	CloseAction string `json:"closeAction"`        // "" | "minimize" | "quit"
+	Language    string `json:"language,omitempty"` // "" (system) | "zh-CN" | "en"
 }
 
 // Path 返回 %AppData%\serial-simulator\settings.json 路径。
@@ -45,6 +48,7 @@ func Load() Settings {
 	if s.CloseAction != CloseMinimize && s.CloseAction != CloseQuit {
 		s.CloseAction = CloseAsk
 	}
+	s.Language = i18n.NormalizePreference(s.Language)
 	return s
 }
 
