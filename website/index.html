@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="基于 Go + MyGo 开发的通用 Windows 串口设备模拟工具，内置可视化字段积木、应答规则、大华 ACS-30AB 与映拓 QY-A126 预设，以及 com0com 虚拟串口管理。"
+    />
+    <meta name="theme-color" content="#193655" />
+    <title>串口设备模拟器 — Windows 通用串口外设调试工具</title>
+    <link rel="icon" type="image/png" href="assets/serial-simulator.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content" data-i18n="skipToContent">跳至主要内容</a>
+
+    <header class="site-header" id="site-header">
+      <div class="header-inner" id="header-inner">
+        <a class="site-logo" href="#top">
+          <img
+            src="assets/serial-simulator.png"
+            alt=""
+            width="28"
+            height="28"
+            class="logo-mark"
+          />
+          <span class="logo-text" data-i18n="brandName">串口设备模拟器</span>
+        </a>
+
+        <nav class="site-nav" aria-label="主导航" data-i18n-aria="navLabel">
+          <button
+            class="menu-button"
+            id="menu-button"
+            type="button"
+            popovertarget="site-menu"
+            popovertargetaction="toggle"
+            aria-controls="site-menu"
+            aria-label="展开菜单"
+            data-i18n-aria="menuToggle"
+          >
+            <span class="menu-bars" aria-hidden="true"></span>
+            <span data-i18n="menuLabel">菜单</span>
+          </button>
+
+          <ul id="site-menu" class="site-menu" popover="auto">
+            <li><a href="#sandbox" data-i18n="navSandbox">帧预览</a></li>
+            <li><a href="#modules" data-i18n="navModules">核心模块</a></li>
+            <li><a href="#presets" data-i18n="navPresets">内置预设</a></li>
+            <li><a href="#quickstart" data-i18n="navQuickstart">快速上手</a></li>
+            <li><a href="#faq" data-i18n="navFaq">常见问题</a></li>
+          </ul>
+        </nav>
+
+        <div class="header-actions">
+          <button
+            type="button"
+            id="lang-toggle"
+            class="lang-toggle"
+            aria-label="切换语言为 English"
+          >
+            <span class="lang-option is-active" data-lang-badge="zh">中</span>
+            <span class="lang-sep" aria-hidden="true">/</span>
+            <span class="lang-option" data-lang-badge="en">EN</span>
+          </button>
+          <a
+            class="header-repo"
+            href="https://github.com/wjf2016/serial-simulator"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <section class="hero" id="top">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <div class="eyebrow">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span data-i18n="heroEyebrow">Go + MyGo · Windows 10/11 (amd64) · v1.0.0</span>
+            </div>
+            <h1 class="hero-title" data-i18n="heroTitle">无硬件联调的<br />串口设备模拟器</h1>
+            <p class="hero-lead" data-i18n="heroLead">
+              通过可视化的「设备预设 + 变量 + 工作模式 + 字段积木 + 应答规则」配置，快速模拟电子计价秤、仪表与传感器等 RS232 / USB 串口外设，内置 com0com 虚拟串口驱动管理。
+            </p>
+            <div class="hero-actions">
+              <a
+                class="btn btn-primary"
+                href="https://github.com/wjf2016/serial-simulator"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-i18n="heroCtaPrimary"
+              >
+                浏览 GitHub 源码
+              </a>
+              <a class="btn btn-secondary" href="#sandbox" data-i18n="heroCtaSecondary">
+                试玩实时帧预览
+              </a>
+            </div>
+            <dl class="spec-strip">
+              <div>
+                <dt data-i18n="specBuiltinsLabel">内置预设</dt>
+                <dd data-i18n="specBuiltinsVal">3 套</dd>
+              </div>
+              <div>
+                <dt data-i18n="specSegmentsLabel">字段积木</dt>
+                <dd data-i18n="specSegmentsVal">4 类</dd>
+              </div>
+              <div>
+                <dt data-i18n="specModesLabel">工作模式</dt>
+                <dd data-i18n="specModesVal">4 种</dd>
+              </div>
+              <div>
+                <dt data-i18n="specDriverLabel">虚拟串口</dt>
+                <dd>com0com 3.0</dd>
+              </div>
+            </dl>
+          </div>
+
+          <aside class="hero-instrument" id="sandbox" aria-labelledby="sandbox-title">
+            <div class="instrument-bar">
+              <div class="instrument-title-wrap">
+                <span class="signal-led" id="signal-led" aria-hidden="true"></span>
+                <span id="sandbox-title" class="instrument-title" data-i18n="sandboxTitle">
+                  实时帧编码控制台
+                </span>
+              </div>
+              <span class="instrument-meta mono" id="frame-serial-params">9600 / 8 / N / 1</span>
+            </div>
+
+            <div class="instrument-body">
+              <div class="control-row">
+                <label for="sim-preset" class="control-label" data-i18n="simPresetLabel">
+                  设备预设
+                </label>
+                <select id="sim-preset" class="control-select">
+                  <option value="dahua">大华 ACS-30AB</option>
+                  <option value="yintuo">映拓 QY-A126</option>
+                  <option value="generic">通用串口设备示例</option>
+                </select>
+              </div>
+
+              <div class="control-row">
+                <label for="sim-mode" class="control-label" data-i18n="simModeLabel">
+                  工作模式
+                </label>
+                <select id="sim-mode" class="control-select"></select>
+              </div>
+
+              <div class="control-grid">
+                <div class="control-group">
+                  <div class="control-head">
+                    <label for="sim-weight" id="sim-weight-label" class="control-label">
+                      净重 (kg)
+                    </label>
+                    <output for="sim-weight" id="sim-weight-out" class="mono control-output">
+                      0.200
+                    </output>
+                  </div>
+                  <input
+                    id="sim-weight"
+                    type="range"
+                    min="-0.5"
+                    max="12.5"
+                    step="0.01"
+                    value="0.20"
+                  />
+                </div>
+
+                <div class="control-group" id="price-control-group">
+                  <div class="control-head">
+                    <label for="sim-price" class="control-label" data-i18n="simPriceLabel">
+                      单价 (元/kg)
+                    </label>
+                    <output for="sim-price" id="sim-price-out" class="mono control-output">
+                      2.00
+                    </output>
+                  </div>
+                  <input
+                    id="sim-price"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="0.5"
+                    value="2.00"
+                  />
+                </div>
+              </div>
+
+              <div class="toggle-row">
+                <button type="button" id="btn-zero" class="chip-btn" data-i18n="simZeroBtn">
+                  置零
+                </button>
+                <button
+                  type="button"
+                  id="btn-stable"
+                  class="chip-btn is-on"
+                  aria-pressed="true"
+                >
+                  稳定 (S)
+                </button>
+                <button
+                  type="button"
+                  id="btn-drift"
+                  class="chip-btn"
+                  aria-pressed="false"
+                  data-i18n="simDriftBtn"
+                >
+                  零漂 -0.020
+                </button>
+                <span class="computed-readout mono" id="computed-total"></span>
+              </div>
+
+              <div class="frame-output" aria-live="polite">
+                <div class="frame-output-head">
+                  <span data-i18n="frameBytesLabel">输出字节流</span>
+                  <span class="mono" id="frame-byte-count">22 B</span>
+                </div>
+                <div class="frame-line">
+                  <span class="frame-tag">TXT</span>
+                  <code id="frame-txt" class="mono frame-code"></code>
+                </div>
+                <div class="frame-line">
+                  <span class="frame-tag">HEX</span>
+                  <code id="frame-hex" class="mono frame-code"></code>
+                </div>
+                <div class="segment-strip" id="segment-strip" aria-label="字段积木组成"></div>
+                <p class="frame-warning" id="frame-warning" hidden></p>
+              </div>
+
+              <p class="instrument-note" data-i18n="sandboxNote">
+                编码逻辑与项目 Go 后端 protocol/format.go 保持一致，可直接拖动滑块观察定长补零、符号位与溢位告警。
+              </p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="section" id="modules">
+        <div class="container">
+          <header class="section-head">
+            <h2 class="section-title" data-i18n="modulesTitle">三大核心工作区</h2>
+            <p class="section-desc" data-i18n="modulesDesc">
+              桌面端采用清晰的 Run / Config / Virtual COM 三页结构，从虚拟串口创建到报文调试全程一站完成。
+            </p>
+          </header>
+
+          <div class="tabs-shell">
+            <div class="tablist" role="tablist" aria-label="核心模块" data-i18n-aria="modulesTitle">
+              <button
+                type="button"
+                role="tab"
+                id="tab-run"
+                aria-selected="true"
+                tabindex="0"
+                data-tab-target="panel-run"
+                data-i18n="tabRun"
+              >
+                01 模拟运行
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-config"
+                aria-selected="false"
+                tabindex="-1"
+                data-tab-target="panel-config"
+                data-i18n="tabConfig"
+              >
+                02 设备配置
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-vcom"
+                aria-selected="false"
+                tabindex="-1"
+                data-tab-target="panel-vcom"
+                data-i18n="tabVcom"
+              >
+                03 虚拟串口
+              </button>
+            </div>
+
+            <div class="tabpanels">
+              <div role="tabpanel" id="panel-run" aria-labelledby="tab-run" tabindex="0">
+                <div class="panel-card">
+                  <div class="feature-grid">
+                    <div class="feature-item">
+                      <h3 data-i18n="runF1Title">端口枚举与即时切换</h3>
+                      <p data-i18n="runF1Desc">
+                        自动识别系统 COM 口与虚拟串口对，运行期间可随时切换设备预设与工作模式，并一键跳转至虚拟串口管理页。
+                      </p>
+                    </div>
+                    <div class="feature-item">
+                      <h3 data-i18n="runF2Title">变量联动与测试套件</h3>
+                      <p data-i18n="runF2Desc">
+                        支持置零、稳定状态开关、调重后延迟恢复稳定（默认 800 ms）、模拟零漂偏移（默认 -0.020）、常用值快捷按钮及手动单发一帧。
+                      </p>
+                    </div>
+                    <div class="feature-item">
+                      <h3 data-i18n="runF3Title">帧预览与通讯日志</h3>
+                      <p data-i18n="runF3Desc">
+                        实时展示控制符标注文本、HEX 字节流、字节数与定长溢位告警；日志支持 ALL/TX/RX 筛选、ASCII/HEX 切换、导出与清空。
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                role="tabpanel"
+                id="panel-config"
+                aria-labelledby="tab-config"
+                hidden="until-found"
+              >
+                <div class="panel-card">
+                  <div class="feature-grid">
+                    <div class="feature-item">
+                      <h3 data-i18n="cfgF1Title">四类可视化字段积木</h3>
+                      <p data-i18n="cfgF1Desc">
+                        告别占位符 DSL 与脚本引擎。通过固定字节（fixed）、缩放整数（scaled_int）、小数文本（decimal_text）与状态文本（state_text）自由拼装报文。
+                      </p>
+                    </div>
+                    <div class="feature-item">
+                      <h3 data-i18n="cfgF2Title">指令应答与模式切换</h3>
+                      <p data-i18n="cfgF2Desc">
+                        支持精确 / 前缀匹配、忽略尾部 CR/LF 与仅应答模式限制；命中后可回发当前帧、指定模式帧、固定字节，或无回发直接切换工作模式。
+                      </p>
+                    </div>
+                    <div class="feature-item">
+                      <h3 data-i18n="cfgF3Title">JSON 持久化与导入导出</h3>
+                      <p data-i18n="cfgF3Desc">
+                        预设保存于 %AppData%\serial-simulator\presets\，支持新建、复制、删除、导入/导出 JSON、打开配置目录与恢复内置默认。
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                role="tabpanel"
+                id="panel-vcom"
+                aria-labelledby="tab-vcom"
+                hidden="until-found"
+              >
+                <div class="panel-card">
+                  <div class="feature-grid">
+                    <div class="feature-item">
+                      <h3 data-i18n="vcomF1Title">内置签名驱动</h3>
+                      <p data-i18n="vcomF1Desc">
+                        通过 go:embed 内嵌已数字签名的 Setup_com0com_v3.0.0.0_W7_x64_signed.exe，支持一键静默安装/卸载，并提供本地安装包兜底选择入口。
+                      </p>
+                    </div>
+                    <div class="feature-item">
+                      <h3 data-i18n="vcomF2Title">持久虚拟串口对</h3>
+                      <p data-i18n="vcomF2Desc">
+                        嵌入 requireAdministrator UAC 清单，按需创建或删除互通端口（如 COM10 ↔ COM11），创建后持久保留供反复联调使用。
+                      </p>
+                    </div>
+                    <div class="feature-item">
+                      <h3 data-i18n="vcomF3Title">签名拦截自动检测</h3>
+                      <p data-i18n="vcomF3Desc">
+                        自动识别 Windows 设备管理器中的 Error Code 52 / 577 签名拦截状态，直接给出清晰的排查步骤而非静默失败。
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="blocks-bar">
+            <h3 class="blocks-heading" data-i18n="blocksTitle">四类字段积木（Segment Blocks）</h3>
+            <div class="blocks-grid">
+              <div class="block-spec">
+                <code class="mono block-kind">fixed</code>
+                <h4 data-i18n="segFixedTitle">固定字节</h4>
+                <p data-i18n="segFixedDesc">ASCII 文本或 Hex 序列，如 STX (02)、空格 (20 20)、帧尾 (0A 0D)。</p>
+              </div>
+              <div class="block-spec">
+                <code class="mono block-kind">scaled_int</code>
+                <h4 data-i18n="segScaledTitle">缩放整数变量</h4>
+                <p data-i18n="segScaledDesc">变量乘以系数后按定宽格式化，可选符号策略与零/空格填充。</p>
+              </div>
+              <div class="block-spec">
+                <code class="mono block-kind">decimal_text</code>
+                <h4 data-i18n="segDecimalTitle">小数文本变量</h4>
+                <p data-i18n="segDecimalDesc">按指定小数位数、总宽度、对齐方向与填充字符输出读数。</p>
+              </div>
+              <div class="block-spec">
+                <code class="mono block-kind">state_text</code>
+                <h4 data-i18n="segStateTitle">状态文本</h4>
+                <p data-i18n="segStateDesc">随稳定状态切换输出真/假字符，如映拓 QY-A126 的 S / U。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-muted" id="presets">
+        <div class="container">
+          <header class="section-head">
+            <h2 class="section-title" data-i18n="presetsTitle">内置设备预设规格</h2>
+            <p class="section-desc" data-i18n="presetsDesc">
+              开箱即附三套预设 JSON，覆盖主动连续推送、稳定触发推送、指令问答与控制指令模式切换。
+            </p>
+          </header>
+
+          <div
+            tabindex="0"
+            role="region"
+            aria-labelledby="presets-table-caption"
+            class="table-wrapper"
+          >
+            <table class="spec-table" id="presets-table">
+              <caption id="presets-table-caption" class="sr-only" data-i18n="presetsTitle">
+                内置设备预设规格
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n="colPreset">预设名称</th>
+                  <th scope="col" data-i18n="colSerial">串口参数</th>
+                  <th scope="col" data-i18n="colMode">工作模式 / 指令</th>
+                  <th scope="col" data-i18n="colKind">类型</th>
+                  <th scope="col" data-i18n="colSample">示例输出 / 行为</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row" data-i18n="pDahuaName">大华 ACS-30AB</th>
+                  <td class="mono">9600/8N1</td>
+                  <td>232-1 Continuous (417 ms)</td>
+                  <td class="mono">interval</td>
+                  <td class="mono">22 B · 5B net + 2B sp + 5B price + 2B sp + 6B total + 0A 0D</td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="pDahuaName">大华 ACS-30AB</th>
+                  <td class="mono">9600/8N1</td>
+                  <td>232-2 Stable (417 ms)</td>
+                  <td class="mono">stable</td>
+                  <td class="mono">7 B · 20 30 32 30 30 0A 0D</td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="pDahuaName">大华 ACS-30AB</th>
+                  <td class="mono">9600/8N1</td>
+                  <td>232-3 Poll (RX: P)</td>
+                  <td class="mono">poll</td>
+                  <td class="mono">11 B · 02 20 20 30 2E 32 30 30 20 4B 47</td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="pYintuoName">映拓 QY-A126</th>
+                  <td class="mono">9600/8N1</td>
+                  <td>Active Net kga (400 ms)</td>
+                  <td class="mono">interval</td>
+                  <td class="mono">S  00.240kga\r\n (S / U)</td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="pYintuoName">映拓 QY-A126</th>
+                  <td class="mono">9600/8N1</td>
+                  <td>Active Gross kgg (400 ms)</td>
+                  <td class="mono">interval</td>
+                  <td class="mono">S  00.240kgg\r\n (S / U)</td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="pYintuoName">映拓 QY-A126</th>
+                  <td class="mono">9600/8N1</td>
+                  <td>&lt;PB&gt;\t\n / &lt;AL&gt;\t\n</td>
+                  <td class="mono">switch</td>
+                  <td class="mono">3C 50 42 3E 09 0A ↔ 3C 41 4C 3E 09 0A</td>
+                </tr>
+                <tr>
+                  <th scope="row" data-i18n="pGenericName">通用串口设备示例</th>
+                  <td class="mono">9600/8N1</td>
+                  <td>Interval (1000 ms) / READ</td>
+                  <td class="mono">interval / poll</td>
+                  <td class="mono">VAL=25.60\r\n</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="quickstart">
+        <div class="container">
+          <header class="section-head">
+            <h2 class="section-title" data-i18n="quickTitle">快速上手与本地构建</h2>
+            <p class="section-desc" data-i18n="quickDesc">
+              从克隆源码到建立无硬件虚拟串口联调，只需四步。
+            </p>
+          </header>
+
+          <div class="steps-grid">
+            <article class="step-card">
+              <span class="step-num mono">01</span>
+              <h3 data-i18n="step1Title">构建桌面端程序</h3>
+              <p data-i18n="step1Desc">
+                在安装了 Go（1.27+）与 Windows SDK mt.exe 的 Windows 10/11 环境中运行构建脚本，产物位于 build\windows-amd64\。
+              </p>
+            </article>
+            <article class="step-card">
+              <span class="step-num mono">02</span>
+              <h3 data-i18n="step2Title">创建虚拟串口对</h3>
+              <p data-i18n="step2Desc">
+                打开「虚拟串口」页安装内置 com0com 驱动，创建一对互通端口（例如 COM10 ↔ COM11）。
+              </p>
+            </article>
+            <article class="step-card">
+              <span class="step-num mono">03</span>
+              <h3 data-i18n="step3Title">选择预设并打开端口</h3>
+              <p data-i18n="step3Desc">
+                切回「模拟运行」页，选择 COM10 与目标设备预设（如大华 ACS-30AB），打开串口开始推送或等待查询。
+              </p>
+            </article>
+            <article class="step-card">
+              <span class="step-num mono">04</span>
+              <h3 data-i18n="step4Title">连接待测上位机</h3>
+              <p data-i18n="step4Desc">
+                在被测上位机中选择对端 COM11（保持 9600/8N1 等一致参数），即可完成实时调重、零漂与异常帧测试。
+              </p>
+            </article>
+          </div>
+
+          <div class="code-panel">
+            <div class="code-panel-head">
+              <span class="mono">PowerShell</span>
+              <button type="button" class="copy-btn" id="copy-build-btn" data-i18n="copyCmd">
+                复制命令
+              </button>
+            </div>
+            <pre class="code-block"><code id="build-cmd" class="mono">git clone https://github.com/wjf2016/serial-simulator.git
+cd serial-simulator
+go test ./...
+.\build.ps1</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-muted" id="faq">
+        <div class="container">
+          <header class="section-head">
+            <h2 class="section-title" data-i18n="faqTitle">常见问题与架构决策</h2>
+          </header>
+
+          <div class="faq-list">
+            <details class="faq-item" open>
+              <summary data-i18n="faq1Q">为什么在开启 Secure Boot 的设备上提示 Error Code 52 / 577？</summary>
+              <p data-i18n="faq1A">
+                部分启用 Secure Boot 的 Windows 10/11 环境会拦截旧版交叉签名的 com0com 驱动。程序会自动检测并给出指引：可在测试机中关闭 Secure Boot、启用测试签名模式，或直接使用物理 / USB 转串口线联调。
+              </p>
+            </details>
+            <details class="faq-item">
+              <summary data-i18n="faq2Q">为什么采用字段积木而不是占位符 DSL 或脚本引擎？</summary>
+              <p data-i18n="faq2A">
+                字段积木让预设 JSON 自描述且易于校验，测试人员无需记忆占位符语法或学习脚本语言，即可覆盖定长补零、小数文本、逆序帧尾与状态位切换等常见串口协议（详见 ADR 0002）。
+              </p>
+            </details>
+            <details class="faq-item">
+              <summary data-i18n="faq3Q">自定义预设与内嵌驱动存放在哪里？</summary>
+              <p data-i18n="faq3A">
+                用户预设保存在 %AppData%\serial-simulator\presets\，com0com 驱动释放至 %AppData%\serial-simulator\drivers\com0com\。可在「设备配置」页直接打开配置目录或一键恢复内置默认。
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <img
+            src="assets/serial-simulator.png"
+            alt=""
+            width="22"
+            height="22"
+            class="logo-mark"
+          />
+          <span data-i18n="footerCopy">串口设备模拟器 · 基于 Go + MyGo 构建</span>
+        </div>
+        <div class="footer-links">
+          <a
+            href="https://github.com/wjf2016/serial-simulator"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+          <a
+            href="https://github.com/wjf2016/serial-simulator/blob/master/README.md"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-i18n="footerReadmeZh"
+          >
+            中文文档
+          </a>
+          <a
+            href="https://github.com/wjf2016/serial-simulator/blob/master/README_EN.md"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-i18n="footerReadmeEn"
+          >
+            English Docs
+          </a>
+          <a
+            href="https://github.com/wjf2016/serial-simulator/tree/master/docs/adr"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            ADR
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="app.js" defer></script>
+  </body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "串口设备模拟器",
+  "slug": "serial-simulator",
+  "identifier": "local.serialsimulator",
+  "version": "1.0.0",
+  "icon": "assets/serial-simulator.png",
+  "out": "build",
+  "windows": {
+    "displayName": "串口设备模拟器",
+    "installDirName": "串口设备模拟器"
+  }
+}
